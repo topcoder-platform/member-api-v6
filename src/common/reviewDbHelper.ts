@@ -7,6 +7,7 @@
 
 'use strict'
 
+const { getPostgresSchema } = require('./prismaAdapter')
 const relationCache = new WeakMap()
 
 function quotePgIdentifier (value) {
@@ -31,12 +32,17 @@ async function resolveReviewDbRelation (reviewDbClient, relationName) {
     return clientCache.get(relationName)
   }
 
+  // A pg Pool retains its connection string but does not apply Prisma's schema parameter.
+  // Keep legacy catalog discovery for pools that do not select a schema.
+  const connectionString = reviewDbClient.options?.connectionString
+  const schema = connectionString ? getPostgresSchema(connectionString) : undefined
   const result = await reviewDbClient.query(`
     SELECT n.nspname AS "schemaName"
     FROM pg_catalog.pg_class c
     INNER JOIN pg_catalog.pg_namespace n
       ON n.oid = c.relnamespace
     WHERE c.relname = $1
+      AND ($2::text IS NULL OR n.nspname = $2)
       AND c.relkind IN ('r', 'p', 'v', 'm')
     ORDER BY
       CASE
@@ -46,7 +52,7 @@ async function resolveReviewDbRelation (reviewDbClient, relationName) {
       END,
       n.nspname ASC
     LIMIT 1
-  `, [relationName])
+  `, [relationName, schema ?? null])
 
   const schemaName = result.rows[0] && result.rows[0].schemaName
   if (!schemaName) {
