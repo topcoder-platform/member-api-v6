@@ -2,6 +2,7 @@
  * Unit tests for Prisma 7 PostgreSQL adapter configuration compatibility.
  */
 
+const assert = require('node:assert/strict')
 const { expect } = require('chai')
 const { PrismaClient } = require('../../prisma/generated/client')
 const {
@@ -36,6 +37,21 @@ describe('Prisma PostgreSQL adapter', () => {
       expect(rows).to.deep.equal([{ schema: 'information_schema' }])
     } finally {
       await client.$disconnect()
+    }
+  })
+
+  databaseTest('restricts review relation discovery to the schema selected by the pg pool', async () => {
+    const { Pool } = require('pg')
+    const { resolveReviewDbRelation } = require('../../src/common/reviewDbHelper')
+    const url = new URL(process.env.TEST_DATABASE_URL)
+    url.searchParams.set('schema', 'information_schema')
+    const pool = new Pool({ connectionString: url.href })
+    try {
+      expect(await resolveReviewDbRelation(pool, 'tables')).to.equal('"information_schema"."tables"')
+      // pg_class belongs to pg_catalog, which is visible even on an empty search path.
+      await assert.rejects(resolveReviewDbRelation(pool, 'pg_class'), /does not expose pg_class/)
+    } finally {
+      await pool.end()
     }
   })
 
