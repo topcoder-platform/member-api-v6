@@ -61,6 +61,10 @@ COPY --from=build --chown=65532:65532 /member-api-v6/prisma/schema.prisma ./pris
 COPY --from=build --chown=65532:65532 /member-api-v6/prisma.config.ts ./prisma.config.ts
 COPY --from=build --chown=65532:65532 /member-api-v6/docker/entrypoint.js ./docker/entrypoint.js
 
+# Public RDS roots for verified PostgreSQL connections.
+ADD --checksum=sha256:b1711d12bae51838581281e23b6cb97b1074016873b4dafc80ed14002462dd77 --chmod=0444 \
+    https://truststore.pki.rds.amazonaws.com/us-east-1/us-east-1-bundle.pem /etc/ssl/certs/rds-us-east-1.pem
+
 USER 65532
 # Exercise the migration engine in the final runtime, without a database or
 # network access, so missing engines/shared libraries fail the image build.
