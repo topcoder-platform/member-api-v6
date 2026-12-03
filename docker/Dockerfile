@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 # Keep a Debian/glibc build because upstream generated Prisma clients ship Debian engines.
-FROM node:26.13.1-bookworm-slim AS build-base
+FROM node:26.14.0-bookworm-slim AS build-base
 
 WORKDIR /member-api-v6
 RUN apt-get update \
@@ -33,7 +33,7 @@ RUN pnpm prune --prod \
 
 # Keep the hardened Wolfi/glibc runtime; Prisma's Debian engines also need the
 # OpenSSL 3 shared libraries, which newer runtime images no longer include.
-FROM cgr.dev/chainguard/node:latest@sha256:7433beeb774f19e8b435f7028d2ceac9866b66b1b19ca90c433f39c44a7f531f AS runtime
+FROM cgr.dev/chainguard/node:latest@sha256:d33f3c8d96a230358551e4fe707ea41aad4869cee6d139315e888daa455cda05 AS runtime
 
 # Use the patched libraries from the build stage. The generic library directory
 # lets both the dynamic linker and Prisma detect OpenSSL 3 without shell tools.
