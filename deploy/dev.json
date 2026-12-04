@@ -15,5 +15,8 @@
   "branch": "develop",
   "images": {
     "member-api-v6": "member-api-v6"
+  },
+  "imageUsers": {
+    "member-api-v6": "65532"
   }
 }
