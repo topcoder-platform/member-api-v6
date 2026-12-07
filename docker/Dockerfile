@@ -33,7 +33,7 @@ RUN pnpm prune --prod \
 
 # Keep the hardened Wolfi/glibc runtime; Prisma's Debian engines also need the
 # OpenSSL 3 shared libraries, which newer runtime images no longer include.
-FROM cgr.dev/chainguard/node:latest@sha256:d33f3c8d96a230358551e4fe707ea41aad4869cee6d139315e888daa455cda05 AS runtime
+FROM cgr.dev/chainguard/node:latest@sha256:dfb7a1e2b45044c6c52630bf9b706c6d1702c2babbb5702aa2c0092b51b7330a AS runtime
 
 # Use the patched libraries from the build stage. The generic library directory
 # lets both the dynamic linker and Prisma detect OpenSSL 3 without shell tools.
