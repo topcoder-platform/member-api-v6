@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 # Keep a Debian/glibc build because upstream generated Prisma clients ship Debian engines.
-FROM node:26.12.1-bookworm-slim AS build-base
+FROM node:26.14.0-bookworm-slim AS build-base
 
 WORKDIR /member-api-v6
 RUN apt-get update \
@@ -21,9 +21,7 @@ RUN pnpm lint && pnpm build \
     && rm -f "dist/docs/Member API.postman_collection.json" \
         dist/tsconfig.build.tsbuildinfo \
     && find dist -type f -name '*.d.ts' -delete
-RUN sh docker/prune-internal-api-packages.sh \
-    && rm docker/prune-internal-api-packages.sh \
-    && pnpm prune --prod \
+RUN pnpm prune --prod \
     && find node_modules -type f \
         \( -name yarn.lock -o -name package-lock.json -o -name pnpm-lock.yaml \
         -o -name npm-shrinkwrap.json \) -delete \
@@ -35,7 +33,7 @@ RUN sh docker/prune-internal-api-packages.sh \
 
 # Keep the hardened Wolfi/glibc runtime; Prisma's Debian engines also need the
 # OpenSSL 3 shared libraries, which newer runtime images no longer include.
-FROM cgr.dev/chainguard/node:latest@sha256:6cb70d6b2a324e491263949ea9f58938ed19031ef478e0bdb0b1810f96f8b400 AS runtime
+FROM cgr.dev/chainguard/node:latest@sha256:dfb7a1e2b45044c6c52630bf9b706c6d1702c2babbb5702aa2c0092b51b7330a AS runtime
 
 # Use the patched libraries from the build stage. The generic library directory
 # lets both the dynamic linker and Prisma detect OpenSSL 3 without shell tools.
@@ -62,6 +60,10 @@ COPY --from=build --chown=65532:65532 /member-api-v6/prisma/migrations ./prisma/
 COPY --from=build --chown=65532:65532 /member-api-v6/prisma/schema.prisma ./prisma/schema.prisma
 COPY --from=build --chown=65532:65532 /member-api-v6/prisma.config.ts ./prisma.config.ts
 COPY --from=build --chown=65532:65532 /member-api-v6/docker/entrypoint.js ./docker/entrypoint.js
+
+# Public RDS roots for verified PostgreSQL connections.
+ADD --checksum=sha256:b1711d12bae51838581281e23b6cb97b1074016873b4dafc80ed14002462dd77 --chmod=0444 \
+    https://truststore.pki.rds.amazonaws.com/us-east-1/us-east-1-bundle.pem /etc/ssl/certs/rds-us-east-1.pem
 
 USER 65532
 # Exercise the migration engine in the final runtime, without a database or
