@@ -20,7 +20,8 @@ const fileUpload = require('express-fileupload')
 const qs = require('qs')
 const path = require('path')
 const swaggerUi = require('swagger-ui-express')
-const YAML = require('yamljs')
+const { readFileSync } = require('node:fs')
+const YAML = require('js-yaml')
 
 // setup express app
 const app = express()
@@ -45,7 +46,7 @@ app.use(bodyParser.urlencoded({ extended: true }))
 app.set('port', config.PORT)
 
 // Swagger / OpenAPI documentation
-const swaggerDocument = YAML.load(path.join(__dirname, 'docs', 'swagger.yaml'))
+const swaggerDocument = YAML.load(readFileSync(path.join(__dirname, 'docs', 'swagger.yaml'), 'utf8'))
 swaggerDocument.basePath = `/${config.API_VERSION}`
 const docsRoute = `/${config.API_VERSION}/members/api-docs`
 app.use(docsRoute, swaggerUi.serve, swaggerUi.setup(swaggerDocument, {
