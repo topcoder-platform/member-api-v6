@@ -44,3 +44,7 @@ continue after JWT verification.
 
 Protected and optional-authentication routes share one authenticator instance,
 including its bounded JWKS cache.
+
+## Production technical and security runbook
+
+[Service overview and runbook contents](docs/runbook-01-service-overview.md)
