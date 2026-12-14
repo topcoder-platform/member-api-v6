@@ -70,4 +70,6 @@ USER 65532
 # network access, so missing engines/shared libraries fail the image build.
 RUN --network=none --mount=type=bind,source=docker/check-prisma-runtime.js,target=/tmp/check-prisma-runtime.js \
     ["/usr/bin/node", "/tmp/check-prisma-runtime.js"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
+  CMD ["node", "-e", "const r=require('node:http').get('http://127.0.0.1:3000/v6/members/health',r=>{r.resume();process.exit(r.statusCode>=200&&r.statusCode<300?0:1)});r.setTimeout(4000,()=>{r.destroy();process.exit(1)});r.on('error',()=>process.exit(1))"]
 ENTRYPOINT ["/usr/bin/node", "/member-api-v6/docker/entrypoint.js"]
