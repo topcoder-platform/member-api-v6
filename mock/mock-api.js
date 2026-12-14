@@ -1,6 +1,7 @@
 const express = require('express')
 const cors = require('cors')
 const winston = require('winston')
+const jwt = require('jsonwebtoken')
 
 const app = express()
 app.set('port', 4000)
@@ -21,8 +22,21 @@ winston.add(logConsole)
 // mock M2M
 app.post('/v5/auth0', (req, res) => {
   winston.info('Received Auth0 request')
-  // return config/test.js#M2M_FULL_ACCESS_TOKEN
-  res.status(200).json({ access_token: 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL3RvcGNvZGVyLWRldi5hdXRoMC5jb20vIiwic3ViIjoiZW5qdzE4MTBlRHozWFR3U08yUm4yWTljUVRyc3BuM0JAY2xpZW50cyIsImF1ZCI6Imh0dHBzOi8vbTJtLnRvcGNvZGVyLWRldi5jb20vIiwiaWF0IjoxNTUwOTA2Mzg4LCJleHAiOjE2ODA5OTI3ODgsImF6cCI6ImVuancxODEwZUR6M1hUd1NPMlJuMlk5Y1FUcnNwbjNCIiwic2NvcGUiOiJhbGw6bWVtYmVycyIsImd0eSI6ImNsaWVudC1jcmVkZW50aWFscyJ9.Eo_cyyPBQfpWp_8-NSFuJI5MvkEV3UJZ3ONLcFZedoA' })
+  // Sign a short-lived M2M test token at runtime instead of committing one.
+  // The default secret matches the test fixtures; override with MOCK_JWT_SECRET.
+  const accessToken = jwt.sign(
+    {
+      iss: 'https://topcoder-dev.auth0.com/',
+      sub: 'mock-m2m-client@clients',
+      aud: 'https://m2m.topcoder-dev.com/',
+      azp: 'mock-m2m-client',
+      scope: 'all:members',
+      gty: 'client-credentials'
+    },
+    process.env.MOCK_JWT_SECRET || 'mysecret',
+    { algorithm: 'HS256', expiresIn: '1h' }
+  )
+  res.status(200).json({ access_token: accessToken })
 })
 
 // mock event bus
