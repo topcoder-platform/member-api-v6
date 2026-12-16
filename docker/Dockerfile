@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 # Keep a Debian/glibc build because upstream generated Prisma clients ship Debian engines.
-FROM node:26.14.0-bookworm-slim AS build-base
+FROM node:26.15.0-bookworm-slim AS build-base
 
 WORKDIR /member-api-v6
 RUN apt-get update \
@@ -33,7 +33,7 @@ RUN pnpm prune --prod \
 
 # Keep the hardened Wolfi/glibc runtime; Prisma's Debian engines also need the
 # OpenSSL 3 shared libraries, which newer runtime images no longer include.
-FROM cgr.dev/chainguard/node:latest@sha256:dfb7a1e2b45044c6c52630bf9b706c6d1702c2babbb5702aa2c0092b51b7330a AS runtime
+FROM cgr.dev/chainguard/node:latest@sha256:a07f4b39140d6747807c61cfd6e79edd13a05ca24052f49d07ab286a1e96761f AS runtime
 
 # Use the patched libraries from the build stage. The generic library directory
 # lets both the dynamic linker and Prisma detect OpenSSL 3 without shell tools.
@@ -70,4 +70,6 @@ USER 65532
 # network access, so missing engines/shared libraries fail the image build.
 RUN --network=none --mount=type=bind,source=docker/check-prisma-runtime.js,target=/tmp/check-prisma-runtime.js \
     ["/usr/bin/node", "/tmp/check-prisma-runtime.js"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
+  CMD ["node", "-e", "const r=require('node:http').get('http://127.0.0.1:3000/v6/members/health',r=>{r.resume();process.exit(r.statusCode>=200&&r.statusCode<300?0:1)});r.setTimeout(4000,()=>{r.destroy();process.exit(1)});r.on('error',()=>process.exit(1))"]
 ENTRYPOINT ["/usr/bin/node", "/member-api-v6/docker/entrypoint.js"]
